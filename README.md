@@ -133,7 +133,7 @@ not be represented as doing so.
 - `patch_dsdt.py` — strict-match binary patcher.
 - `README.md` — this document.
 - `SHA256SUMS` — checksums for the files in this patch kit.
-
+- POST.md — ready-to-publish forum announcement.
 ## References
 
 - Lenovo, *ThinkPad Thermal Performance Overview* (Cool Quiet on Lap):
