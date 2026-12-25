@@ -100,6 +100,7 @@ commands and the lap-mode indication exposed through this interface.
 ## How to use the patcher
 
 1. Boot the unmodified/original DSDT configuration.
+
 2. Extract the active DSDT to a file, for example:
 
    ```bash
@@ -107,6 +108,7 @@ commands and the lap-mode indication exposed through this interface.
    ```
 
    Do not extract from a boot that is already using an overridden DSDT.
+
 3. Check its hash:
 
    ```bash
@@ -114,11 +116,13 @@ commands and the lap-mode indication exposed through this interface.
    ```
 
    It must exactly match the original SHA-256 in the table above.
+
 4. Run the patcher:
 
    ```bash
    python3 patch_dsdt.py original-dsdt.aml dsdt-cql-off.aml
    ```
+
 5. Verify the output:
 
    ```bash
