@@ -51,31 +51,47 @@ This project originated during an investigation of GPU performance degradation o
 
 ### Initial GPU symptoms
 
-Initially, the NVIDIA driver reported a GPU Target Temperature of 57°C. The GPU also experienced frequency reductions, resulting in degraded graphics performance.
+The investigation began after the NVIDIA GeForce MX250 started reporting a GPU Target Temperature of 57°C. GPU clock reductions were observed during operation, resulting in degraded graphics performance.
 
-At first, a complete power reset temporarily restored normal GPU behavior. As the problem progressed, however, power resets stopped providing a reliable solution.
+The reported Target Temperature was later found to depend on the power profile active when the NVIDIA driver was initialized.
 
-During the investigation, the reported GPU Target Temperature later changed from 57°C to 75°C.
+Repeated tests established the following relationship:
 
-The 75°C target has remained unchanged across system reboots and power-profile changes, including balanced and performance modes.
+| Power profile at NVIDIA initialization | Reported Target Temperature |
+| --- | --- |
+| `power-saver` | `57°C` |
+| `balanced` | `57°C` |
+| `performance` | `75°C` |
 
-This target temperature is a separate driver-reported parameter. It should not be confused with the GPU's thermal slowdown or shutdown thresholds.
+Changing the power profile while the NVIDIA driver was already loaded did not change the reported target temperature. The new value appeared after unloading and reloading the NVIDIA kernel modules.
 
-### ACPI / DYTC investigation
+This behavior was reproduced on the tested system with NVIDIA driver `580.196.07`.
 
-During the broader investigation, unexpected Lenovo DYTC/CQL lap-mode behavior was also identified.
+### ACPI investigation
 
-On the original DSDT, the reported DYTC state differed depending on whether the laptop was placed on a desk or on a lap. This led to the investigation of ACPI method `_Q3C` and the development of the DSDT patch documented here.
+The DSDT defines a Lenovo DYTC method that selects a GPU target temperature through the `SCPF` and `NVST` methods. The selected value is written to the EC variable `GPTL`.
+
+The NVIDIA ACPI interface can retrieve this value through the `PEGP._DSM` method and its `NVPS` handler.
+
+A kernel-level `bpftrace` investigation captured an NVIDIA ACPI request with the following parameters:
+
+- UUID: `a3132d01-8cda-49ba-a52e-bc9d46df6b81`
+- Function: `42` (`0x2A`)
+- Query subtype: `2`
+
+The corresponding ACPI response contained a 36-byte buffer. The byte at offset `0x08` was `0x4B`, which is decimal `75`.
+
+This directly confirms that, during this captured request, the ACPI interface returned a target temperature value of 75°C to the NVIDIA driver.
 
 ### Scope and causal relationship
 
-The patch changes the CQL-related DYTC commands in ACPI method `_Q3C`. Testing confirmed that the observed lap-mode DYTC state change no longer occurred after applying the patch.
+The DSDT patch documented in this repository changes two CQL-related DYTC commands in ACPI method `_Q3C`. Testing confirmed that the observed lap-mode DYTC state change no longer occurred after applying the patch.
 
-However, it has **not** been established that CQL was the direct cause of the original NVIDIA GPU frequency reductions or the initially reported 57°C target temperature.
+However, the investigation has not established that the CQL patch causes the NVIDIA Target Temperature behavior. The power-profile dependency and the ACPI response described above were identified separately.
 
-The later 75°C GPU Target Temperature is also not a result that this patch has been shown to cause. The patch does not modify NVIDIA GPU temperature limits.
+The patch does not modify NVIDIA GPU temperature limits directly. No claim is made that it fixes GPU frequency reductions or changes the GPU thermal target.
 
-The GPU performance investigation and the ACPI/CQL findings are related parts of the same troubleshooting process, but no direct causal relationship between them is claimed.
+The GPU performance investigation and the ACPI/CQL findings are related parts of the same troubleshooting process, but a direct causal relationship between them has not been demonstrated.
 
 ## Observed test results
 
