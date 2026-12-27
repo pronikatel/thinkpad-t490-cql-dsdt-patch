@@ -58,3 +58,30 @@ Lenovo documents CQL as part of its thermal-management strategy. When the system
 This modification has only been tested on the exact DSDT identified above. Do not apply the prebuilt AML or attempt to adapt the patch to another firmware without independently examining and validating that DSDT. Keep an unmodified boot entry and a recovery path.
 
 The patch kit contains a strict-match patcher and documentation; it does not include a complete system initrd or kernel image.
+
+## Update: NVIDIA GPU Target Temperature investigation (December 2026)
+
+Further investigation revealed that the NVIDIA GeForce MX250 Target Temperature depends on the power profile active when the NVIDIA driver is initialized.
+
+Observed results on the tested ThinkPad T490:
+
+| Power profile | Target Temperature |
+| --- | --- |
+| `power-saver` | `57°C` |
+| `balanced` | `57°C` |
+| `performance` | `75°C` |
+
+Changing the power profile while the NVIDIA driver is loaded does not change the reported target. Unloading and reloading the NVIDIA kernel modules causes the driver to query the ACPI interface again and retrieve the current value.
+
+A `bpftrace` investigation captured the NVIDIA ACPI request to `PEGP._DSM` through the `NVPS` handler:
+
+- UUID: `a3132d01-8cda-49ba-a52e-bc9d46df6b81`
+- Function: `42` (`0x2A`)
+- Query subtype: `2`
+- Returned buffer byte at offset `0x08`: `0x4B` (75 decimal)
+
+This confirms that ACPI returned a value of 75 to the NVIDIA driver during the captured request.
+
+**Important clarification:** No direct causal relationship has been established between the CQL DSDT patch described above and the NVIDIA Target Temperature behavior. These are separate findings from the same investigation.
+
+Detailed findings: https://github.com/pronikatel/thinkpad-t490-cql-dsdt-patch/blob/main/README.md
